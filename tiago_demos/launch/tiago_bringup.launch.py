@@ -2,8 +2,8 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.substitutions import (
     LaunchConfiguration,
+    NotSubstitution,
     PathJoinSubstitution,
-    PythonExpression,
 )
 from launch_ros.substitutions import FindPackageShare
 
@@ -47,7 +47,7 @@ def generate_launch_description():
                 'tiago_nav2.launch.py',
             ]
         ),
-        launch_arguments={'use_rviz': PythonExpression(['not ', headless])}.items(),
+        launch_arguments={'use_rviz': NotSubstitution(headless)}.items(),
     )
 
     moveit2_launch = IncludeLaunchDescription(
