@@ -88,6 +88,8 @@ int main(int argc, char ** argv)
   factory.registerFromPlugin(BT::SharedLibrary::getOSName("tiago_set_target_using_aruco_marker_bt_node"));
   factory.registerFromPlugin(BT::SharedLibrary::getOSName("tiago_set_target_using_transform_bt_node"));
   factory.registerFromPlugin(BT::SharedLibrary::getOSName("tiago_check_grasp_from_fingers_bt_node"));
+  factory.registerFromPlugin(
+    BT::SharedLibrary::getOSName("tiago_add_table_to_planning_scene_bt_node"));
   // ------------------------------------------------------
   rclcpp::executors::SingleThreadedExecutor executor;
   executor.add_node(node);

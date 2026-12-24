@@ -15,6 +15,8 @@ find_package(nav_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(trajectory_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(shape_msgs REQUIRED)
+find_package(moveit_msgs REQUIRED)
 find_package(behaviortree_cpp)
 find_package(behaviortree_ros2)
 find_package(tf2)
@@ -26,11 +28,13 @@ set(CMAKE_CXX_STANDARD 17)
 add_library(tiago_set_target_using_aruco_marker_bt_node src/set_target_using_aruco_marker_bt_node.cpp)
 add_library(tiago_set_target_using_transform_bt_node src/set_target_using_transform.cpp)
 add_library(tiago_check_grasp_from_fingers_bt_node src/check_grasp_from_fingers.cpp)
+add_library(tiago_add_table_to_planning_scene_bt_node src/add_table_to_planning_scene.cpp)
 
 list(APPEND plugin_libs
   tiago_set_target_using_aruco_marker_bt_node
   tiago_set_target_using_transform_bt_node
   tiago_check_grasp_from_fingers_bt_node
+  tiago_add_table_to_planning_scene_bt_node
 )
 
 foreach(bt_plugin ${plugin_libs})
@@ -51,6 +55,8 @@ foreach(bt_plugin ${plugin_libs})
     ${vision_msgs_TARGETS}
     ${trajectory_msgs_TARGETS}
     ${sensor_msgs_TARGETS}
+    ${shape_msgs_TARGETS}
+    ${moveit_msgs_TARGETS}
     ${tf2_geometry_msgs_TARGETS}
   )
 endforeach()
@@ -90,6 +96,8 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_check_grasp_from_fingers test/test_check_grasp_from_fingers.cpp)
   target_link_libraries(test_check_grasp_from_fingers tiago_check_grasp_from_fingers_bt_node)
+  ament_add_gtest(test_add_table_to_planning_scene test/test_add_table_to_planning_scene.cpp)
+  target_link_libraries(test_add_table_to_planning_scene tiago_add_table_to_planning_scene_bt_node)
 endif()
 
 ament_export_include_directories(

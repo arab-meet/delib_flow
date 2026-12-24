@@ -29,6 +29,11 @@ protected:
     stub("NavigateToPose", {InputPort<std::string>("goal")});
     stub("SetTargetUsingTransform",
       {InputPort<double>("offset_z"), OutputPort<std::string>("target_pose")});
+    stub("AddTableToPlanningScene",
+      {InputPort<std::string>("object_pose"), InputPort<double>("object_height"),
+        InputPort<double>("size_x"), InputPort<double>("size_y"), InputPort<double>("offset_x"),
+        InputPort<double>("margin")});
+    stub("Wait", {InputPort<double>("wait_duration")});
     stub("ComputeTopDownGrasp",
       {InputPort<std::string>("object_pose"), InputPort<double>("grasp_offset"),
         InputPort<double>("pregrasp_offset"), OutputPort<std::string>("pregrasp"),
@@ -105,6 +110,7 @@ protected:
   size_t checks_{0};
 };
 
+const std::vector<std::string> kReset{"{traj.arm_ready_to_grab}", "{traj.torso_ready_to_grab}"};
 const std::vector<std::string> kLiftMoveCheck{
   "{traj.grip_close}", "{traj.torso_up}", "{traj.arm_ready_to_grab}", "check"};
 }  // namespace
@@ -124,10 +130,11 @@ TEST_F(PickObjectTree, PicksAgainWhenTheBoxIsLost)
   EXPECT_EQ(run(), BT::NodeStatus::SUCCESS);
   EXPECT_EQ(count("{traj.grip_open}"), 2);
   EXPECT_EQ(count("NavigateToPose"), 1);
-  // The first attempt puts the torso back, and the second is a complete pick
-  EXPECT_EQ(attempt(1).back(), "{traj.torso_ready_to_grab}");
+  // The first attempt puts the arm and torso back, and the second is a complete pick
   auto expected = attempt(1);
-  expected.pop_back();
+  ASSERT_GE(expected.size(), kReset.size());
+  EXPECT_EQ(std::vector<std::string>(expected.end() - kReset.size(), expected.end()), kReset);
+  expected.resize(expected.size() - kReset.size());
   EXPECT_EQ(attempt(2), expected);
 }
 
@@ -154,5 +161,42 @@ TEST_F(PickObjectTree, DoesNotLiftWhenTheMarkerIsNotSeen)
   EXPECT_EQ(run(), BT::NodeStatus::SUCCESS);
   EXPECT_EQ(count("{traj.grip_open}"), 4);
   EXPECT_EQ(count("{traj.torso_up}"), 1);
-  EXPECT_EQ(count("{traj.torso_ready_to_grab}"), 0);
+}
+
+TEST_F(PickObjectTree, ClearsTheArmBeforeOpeningTheGripperAgain)
+{
+  // A stalled approach can leave a finger pressed against the table
+  failures_["Move to pre-grasp pose"] = 1;
+  EXPECT_EQ(run(), BT::NodeStatus::SUCCESS);
+  const auto first = attempt(1);
+  ASSERT_GE(first.size(), kReset.size());
+  EXPECT_EQ(std::vector<std::string>(first.end() - kReset.size(), first.end()), kReset);
+  EXPECT_EQ(count("{traj.torso_up}"), 1);
+}
+
+TEST_F(PickObjectTree, PutsTheTorsoBackEvenIfTheArmCannotClear)
+{
+  gaps_ = {kEmpty, kHeld};
+  failures_["Clear arm"] = 1;
+  EXPECT_EQ(run(), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(count("{traj.torso_ready_to_grab}"), 1);
+}
+
+TEST_F(PickObjectTree, TellsThePlannerAboutTheTableBeforePlanning)
+{
+  EXPECT_EQ(run(), BT::NodeStatus::SUCCESS);
+  const auto steps = attempt(1);
+  const auto at = [&steps](const std::string & s) {
+      return std::find(steps.begin(), steps.end(), s) - steps.begin();
+    };
+  EXPECT_LT(at("Wait"), at("SetTargetUsingTransform"));
+  EXPECT_LT(at("SetTargetUsingTransform"), at("AddTableToPlanningScene"));
+  EXPECT_LT(at("AddTableToPlanningScene"), at("ComputePlanToTargetIK"));
+}
+
+TEST_F(PickObjectTree, PlansAgainBeforeGivingUpTheAttempt)
+{
+  failures_["Plan to pre-grasp pose"] = 2;
+  EXPECT_EQ(run(), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(count("{traj.grip_open}"), 1);
 }

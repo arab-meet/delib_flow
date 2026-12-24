@@ -15,34 +15,48 @@
         <FollowJointTrajectory action_name="{head_action}" trajectory="{traj.head_down}"/>
 
         <!-- Pick the object, lift it and move the arm back. SequenceWithMemory resumes at the child that
-             failed, so these steps sit in one Sequence: any failure starts again at Open Gripper. -->
-        <Sequence name="PickLiftAndHold">
-          <FollowJointTrajectory action_name="{gripper_action}" name="Open Gripper" trajectory="{traj.grip_open}"/>
+             failed, so these steps sit in one group: any failure starts again at Open Gripper. -->
+        <Fallback name="PickLiftAndHold">
           <Sequence>
-            <SetTargetUsingTransform name="GetArUcoTarget" offset_z="0.0" target_pose="{grab_goal}"/>
-            <ComputeTopDownGrasp object_pose="{grab_goal}" grasp_offset="0.32" pregrasp_offset="0.05" pregrasp="{pregrasp_pose}" grasp="{grasp_pose}"/>
-
-            <ComputePlanToTargetIK name="Plan to pre-grasp pose" target_ik="{pregrasp_pose}" trajectory="{trajectory_msg}"/>
-            <FollowJointTrajectory action_name="{arm_action}" name="Move to pre-grasp pose" trajectory="{trajectory_msg}"/>
-
-            <ComputePlanToTargetIK name="Plan to grasp pose" target_ik="{grasp_pose}" trajectory="{trajectory_msg}"/>
-            <FollowJointTrajectory action_name="{arm_action}" name="Move to grasp pose" trajectory="{trajectory_msg}"/>
-          </Sequence>
-          <FollowJointTrajectory action_name="{gripper_action}" name="Close Gripper" trajectory="{traj.grip_close}"/>
-
-          <Fallback>
+            <FollowJointTrajectory action_name="{gripper_action}" name="Open Gripper" trajectory="{traj.grip_open}"/>
             <Sequence>
-              <FollowJointTrajectory action_name="{torso_action}" name="Lift with torso" trajectory="{traj.torso_up}"/>
-              <FollowJointTrajectory action_name="{arm_action}" name="Move arm after lift" trajectory="{traj.arm_ready_to_grab}"/>
-              <!-- The arm can finish its move without the box, so check the fingers last -->
-              <CheckGraspFromFingers name="Check box still held" min_gap="0.046" max_gap="0.072"/>
+              <!-- The marker pose is smoothed in the camera frame, so let it settle after the head moves -->
+              <Wait name="Let marker settle" wait_duration="2.0"/>
+              <SetTargetUsingTransform name="GetArUcoTarget" offset_z="0.0" target_pose="{grab_goal}"/>
+              <!-- MoveIt has no other source of obstacles. The numbers describe minimal_world: a 5 cm box
+                   and a 0.8 x 1.5 m table whose centre is 0.25 m behind it. -->
+              <AddTableToPlanningScene object_pose="{grab_goal}" object_height="0.05" size_x="0.8" size_y="1.5" offset_x="0.25" margin="0.01"/>
+              <ComputeTopDownGrasp object_pose="{grab_goal}" grasp_offset="0.32" pregrasp_offset="0.05" pregrasp="{pregrasp_pose}" grasp="{grasp_pose}"/>
+
+              <RetryUntilSuccessful num_attempts="3">
+                <ComputePlanToTargetIK name="Plan to pre-grasp pose" target_ik="{pregrasp_pose}" trajectory="{trajectory_msg}"/>
+              </RetryUntilSuccessful>
+              <FollowJointTrajectory action_name="{arm_action}" name="Move to pre-grasp pose" trajectory="{trajectory_msg}"/>
+
+              <RetryUntilSuccessful num_attempts="3">
+                <ComputePlanToTargetIK name="Plan to grasp pose" target_ik="{grasp_pose}" trajectory="{trajectory_msg}"/>
+              </RetryUntilSuccessful>
+              <FollowJointTrajectory action_name="{arm_action}" name="Move to grasp pose" trajectory="{trajectory_msg}"/>
             </Sequence>
-            <!-- Not held: put the torso back where the first attempt started, then fail -->
-            <ForceFailure>
+            <FollowJointTrajectory action_name="{gripper_action}" name="Close Gripper" trajectory="{traj.grip_close}"/>
+
+            <FollowJointTrajectory action_name="{torso_action}" name="Lift with torso" trajectory="{traj.torso_up}"/>
+            <FollowJointTrajectory action_name="{arm_action}" name="Move arm after lift" trajectory="{traj.arm_ready_to_grab}"/>
+            <!-- The arm can finish its move without the box, so check the fingers last -->
+            <CheckGraspFromFingers name="Check box still held" min_gap="0.046" max_gap="0.072"/>
+          </Sequence>
+
+          <!-- Put the arm and torso back where the first attempt started, then fail. This frees a finger
+               that is pressed against something and uncovers the marker. -->
+          <ForceFailure>
+            <Sequence>
+              <ForceSuccess>
+                <FollowJointTrajectory action_name="{arm_action}" name="Clear arm" trajectory="{traj.arm_ready_to_grab}"/>
+              </ForceSuccess>
               <FollowJointTrajectory action_name="{torso_action}" name="Lower torso" trajectory="{traj.torso_ready_to_grab}"/>
-            </ForceFailure>
-          </Fallback>
-        </Sequence>
+            </Sequence>
+          </ForceFailure>
+        </Fallback>
 
       </SequenceWithMemory>
     </RetryUntilSuccessful>
