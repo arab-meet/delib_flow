@@ -28,8 +28,9 @@
         </Sequence>
         <FollowJointTrajectory action_name="{gripper_action}" name="Close Gripper" trajectory="{traj.grip_close}"/>
 
-        <!-- Lift with the torso. Moving the arm to arm_ready_to_grab here misses the controller's
-             goal tolerance on arm_5_joint while holding the box, so the tree would never finish. -->
+        <!-- Lift with the torso and stop here. In simulation, moving the arm to arm_ready_to_grab next
+             finished in 6 of 6 runs, but in one of them the box ended back on the table, and nothing
+             here checks that it is still held. -->
         <FollowJointTrajectory action_name="{torso_action}" trajectory="{traj.torso_up}"/>
 
       </SequenceWithMemory>
