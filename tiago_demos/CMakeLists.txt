@@ -66,6 +66,13 @@ if(BUILD_TESTING)
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_pick_object_tree test/test_pick_object_tree.cpp)
+  target_compile_features(test_pick_object_tree PRIVATE cxx_std_17)
+  target_compile_definitions(test_pick_object_tree PRIVATE
+    PICK_OBJECT_TREE="${CMAKE_CURRENT_SOURCE_DIR}/trees/pick_object_example.xml")
+  ament_target_dependencies(test_pick_object_tree behaviortree_cpp)
 endif()
 
 ament_package()
