@@ -1,6 +1,6 @@
 <root BTCPP_format="4">
   <BehaviorTree ID="MainTree">
-    <RetryUntilSuccessful num_attempts="-1">
+    <RetryUntilSuccessful num_attempts="10">
       <SequenceWithMemory>
         <Script code=" head_action:='head_controller/follow_joint_trajectory'; arm_action:='arm_controller/follow_joint_trajectory'; gripper_action:='gripper_controller/follow_joint_trajectory'; torso_action:='torso_controller/follow_joint_trajectory'"/>
         <GetTrajectoryFromYAML package_name="tiago_grab" config_file="tiago_positions.yaml"/>
@@ -28,9 +28,10 @@
         </Sequence>
         <FollowJointTrajectory action_name="{gripper_action}" name="Close Gripper" trajectory="{traj.grip_close}"/>
 
-        <!-- Move torso -->
+        <!-- Lift with the torso and stop here. In simulation, moving the arm to arm_ready_to_grab next
+             finished in 6 of 6 runs, but in one of them the box ended back on the table, and nothing
+             here checks that it is still held. -->
         <FollowJointTrajectory action_name="{torso_action}" trajectory="{traj.torso_up}"/>
-        <FollowJointTrajectory action_name="{arm_action}" trajectory="{traj.arm_ready_to_grab}"/>
 
       </SequenceWithMemory>
     </RetryUntilSuccessful>

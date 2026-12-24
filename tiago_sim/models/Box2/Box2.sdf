@@ -38,8 +38,15 @@
       </visual>
 
   <inertial>
-    <mass value="0.5"/>
-    <inertia ixx="0.001633333" ixy="0.0" ixz="0.0" iyy="0.001633333" iyz="0.0" izz="0.001633333"/>
+    <mass>0.5</mass>
+    <inertia>
+      <ixx>0.001633333</ixx>
+      <ixy>0.0</ixy>
+      <ixz>0.0</ixz>
+      <iyy>0.001633333</iyy>
+      <iyz>0.0</iyz>
+      <izz>0.001633333</izz>
+    </inertia>
   </inertial>
 
   </link>
