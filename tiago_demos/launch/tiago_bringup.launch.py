@@ -2,6 +2,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.substitutions import (
     LaunchConfiguration,
+    NotSubstitution,
     PathJoinSubstitution,
     PythonExpression,
 )
@@ -64,7 +65,7 @@ def generate_launch_description():
             ]
         ),
         launch_arguments={
-            'use_rviz': PythonExpression(['not ', headless]),
+            'use_rviz': NotSubstitution(headless),
             'map': nav_map,
         }.items(),
     )
