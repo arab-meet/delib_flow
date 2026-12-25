@@ -90,3 +90,11 @@ trajectories:
     points:
       - positions: [0.0]
         time_from_start: 5.0
+  # Height the "home" motion leaves the torso at, where picks start
+  torso_ready_to_grab:
+    frame_id: ""
+    joint_names:
+      - "torso_lift_joint"
+    points:
+      - positions: [0.15]
+        time_from_start: 5.0
