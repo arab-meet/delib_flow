@@ -38,7 +38,7 @@ Once launched, the behavior tree runs through this sequence:
 4. **Head down** - Points the head downward so the camera can see objects on a surface.
 5. **Gripper open** - Opens the gripper in preparation for grasping.
 6. **ArUco detection** - Reads the ArUco marker transform and computes the grasp target
-   pose, with a 0.32m approach offset and a 0.05m pre-grasp offset. It also tells MoveIt
+   pose, with a 0.3255m approach offset and a 0.05m pre-grasp offset. It also tells MoveIt
    about the table under the object, so the planned paths avoid it.
    The marker's distance comes from the camera's depth image, because a small marker's own
    distance can be off by a centimetre or more.
@@ -54,6 +54,10 @@ Once launched, the behavior tree runs through this sequence:
 The whole tree is wrapped in a ``RetryUntilSuccessful`` node with 10 attempts. If step 5
 or a later one fails, for example because the marker is not detected yet or the object was
 dropped, the arm and torso go back first, and the next attempt starts again at step 5.
+
+The demo does not always succeed. In the last simulator test, 10 of 12 runs ended with the
+box held. The box can slip out during the arm move, and the marker is sometimes not detected
+even when it is in view.
 
 Monitoring with Groot2
 -----------------------
