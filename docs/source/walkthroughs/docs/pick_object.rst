@@ -40,6 +40,8 @@ Once launched, the behavior tree runs through this sequence:
 6. **ArUco detection** - Reads the ArUco marker transform and computes the grasp target
    pose, with a 0.32m approach offset and a 0.05m pre-grasp offset. It also tells MoveIt
    about the table under the object, so the planned paths avoid it.
+   The marker's distance comes from the camera's depth image, because a small marker's own
+   distance can be off by a centimetre or more.
 7. **Pre-grasp motion** - Plans and executes an IK trajectory to move the arm just
    above the object.
 8. **Grasp motion** - Plans and executes the final downward motion to the object.

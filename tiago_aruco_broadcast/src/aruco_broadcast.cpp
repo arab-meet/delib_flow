@@ -10,6 +10,10 @@
 #include "tf2_ros/transform_broadcaster.h"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "ros2_aruco_interfaces/msg/aruco_markers.hpp"
+#include "sensor_msgs/msg/camera_info.hpp"
+#include "sensor_msgs/msg/image.hpp"
+
+#include "tiago_aruco_broadcast/depth_range.hpp"
 
 using namespace std::chrono_literals;
 using std::placeholders::_1;
@@ -29,6 +33,8 @@ class ArucoBroadcast : public rclcpp::Node
    {
       this->declare_parameter("ema_alpha", 0.3);
       this->declare_parameter("reinit_threshold", 0.5);
+      this->declare_parameter("depth_topic", "/head_front_camera/depth_image");
+      this->declare_parameter("camera_info_topic", "/head_front_camera/camera_info");
 
       alpha_ = this->get_parameter("ema_alpha").as_double();
       reinit_threshold_ = this->get_parameter("reinit_threshold").as_double();
@@ -36,6 +42,13 @@ class ArucoBroadcast : public rclcpp::Node
       subscription_ = this->create_subscription<ros2_aruco_interfaces::msg::ArucoMarkers>
       ("/aruco_markers", 10,
        std::bind(&ArucoBroadcast::camera_callback, this, std::placeholders::_1));
+
+      depth_subscription_ = this->create_subscription<sensor_msgs::msg::Image>(
+        this->get_parameter("depth_topic").as_string(), rclcpp::SensorDataQoS(),
+        [this](sensor_msgs::msg::Image::ConstSharedPtr image) {depth_image_ = image;});
+      camera_info_subscription_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
+        this->get_parameter("camera_info_topic").as_string(), rclcpp::SensorDataQoS(),
+        [this](sensor_msgs::msg::CameraInfo::ConstSharedPtr info) {camera_info_ = info;});
 
       tf2_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
@@ -61,9 +74,10 @@ class ArucoBroadcast : public rclcpp::Node
     for ( size_t i=0; i<aruco.poses.size(); ++i)
     {
       int marker_id = aruco.marker_ids[i];
-      double raw_x = aruco.poses[i].position.x;
-      double raw_y = aruco.poses[i].position.y;
-      double raw_z = aruco.poses[i].position.z;
+      const auto position = locate(aruco.poses[i].position);
+      double raw_x = position.x;
+      double raw_y = position.y;
+      double raw_z = position.z;
 
       tf2::Quaternion raw_quat(
         aruco.poses[i].orientation.x,
@@ -121,10 +135,29 @@ class ArucoBroadcast : public rclcpp::Node
     }
    }
 
+   // The marker's distance from the depth image, or its own distance if there is no depth
+   geometry_msgs::msg::Point locate(const geometry_msgs::msg::Point & marker)
+   {
+    if (depth_image_ && camera_info_) {
+      if (const auto point =
+        tiago_aruco_broadcast::withDepthRange(marker, *camera_info_, *depth_image_))
+      {
+        return *point;
+      }
+    }
+    RCLCPP_WARN_THROTTLE(get_logger(), *this->get_clock(), 5000,
+      "No depth at the marker, using its own distance, which can be off by a centimetre or more");
+    return marker;
+   }
+
    double alpha_;
    double reinit_threshold_;
    std::unordered_map<int, SmoothedPose> smoothed_poses_;
    rclcpp::Subscription<ros2_aruco_interfaces::msg::ArucoMarkers>::SharedPtr subscription_;
+   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr depth_subscription_;
+   rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr camera_info_subscription_;
+   sensor_msgs::msg::Image::ConstSharedPtr depth_image_;
+   sensor_msgs::msg::CameraInfo::ConstSharedPtr camera_info_;
    std::unique_ptr<tf2_ros::TransformBroadcaster> tf2_broadcaster_;
 };
 

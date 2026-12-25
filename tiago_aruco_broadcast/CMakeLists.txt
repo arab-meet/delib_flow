@@ -12,14 +12,17 @@ find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(ros2_aruco_interfaces REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
 
+include_directories(include)
 add_executable(aruco_broadcast src/aruco_broadcast.cpp)
 ament_target_dependencies(
     aruco_broadcast
     ros2_aruco_interfaces
     geometry_msgs
     rclcpp
+    sensor_msgs
     tf2
     tf2_ros
 )
@@ -42,6 +45,11 @@ if(BUILD_TESTING)
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_depth_range test/test_depth_range.cpp)
+  target_compile_features(test_depth_range PRIVATE cxx_std_17)
+  ament_target_dependencies(test_depth_range geometry_msgs sensor_msgs)
 endif()
 
 ament_package()
