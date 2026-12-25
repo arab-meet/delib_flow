@@ -26,7 +26,7 @@
               <!-- MoveIt has no other source of obstacles. The numbers describe minimal_world: a 5 cm box
                    and a 0.8 x 1.5 m table whose centre is 0.25 m behind it. -->
               <AddTableToPlanningScene object_pose="{grab_goal}" object_height="0.05" size_x="0.8" size_y="1.5" offset_x="0.25" margin="0.01"/>
-              <ComputeTopDownGrasp object_pose="{grab_goal}" grasp_offset="0.32" pregrasp_offset="0.05" pregrasp="{pregrasp_pose}" grasp="{grasp_pose}"/>
+              <ComputeTopDownGrasp object_pose="{grab_goal}" grasp_offset="0.3255" pregrasp_offset="0.05" pregrasp="{pregrasp_pose}" grasp="{grasp_pose}"/>
 
               <RetryUntilSuccessful num_attempts="3">
                 <ComputePlanToTargetIK name="Plan to pre-grasp pose" target_ik="{pregrasp_pose}" trajectory="{trajectory_msg}"/>
